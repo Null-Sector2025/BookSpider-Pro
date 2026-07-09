@@ -1,0 +1,8 @@
+flask==2.3.3
+requests==2.31.0
+beautifulsoup4==4.12.3
+lxml==4.9.4
+ebooklib==0.18
+tqdm==4.66.4
+urllib3==2.0.10
+random-user-agent==0.1.1

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BookSpider-Pro 网文下载面板 | GitHub Null-Sector2025</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:system-ui, sans-serif}
+body{max-width:1100px;margin:0 auto;padding:20px;background:#f5f7fa}
+.warn-box{background:#c92a2a;color:#fff;padding:16px;border-radius:8px;margin-bottom:24px;line-height:1.6}
+.main-card{background:#fff;border-radius:12px;padding:24px;box-shadow:0 2px 12px #00000010}
+h1{color:#222;margin-bottom:8px;font-size:24px}
+.sub-desc{color:#666;margin-bottom:20px}
+.form-item{margin:14px 0}
+label{display:block;margin-bottom:6px;font-weight:500;color:#333}
+input,select{width:100%;padding:12px 14px;border:1px solid #ddd;border-radius:6px;font-size:16px}
+.btn-group{display:flex;gap:12px;margin-top:16px}
+button{flex:1;padding:13px;border:none;border-radius:6px;font-size:16px;cursor:pointer}
+#preCheckBtn{background:#2b8a3e;color:#fff}
+#downloadBtn{background:#1971c2;color:#fff}
+#tipBox{margin-top:18px;padding:12px;border-radius:6px;min-height:48px}
+.info-card{margin-top:20px;padding:16px;border:1px solid #e5e7eb;border-radius:8px;display:none}
+.info-card h3{margin-bottom:10px;color:#222}
+.info-item{margin:6px 0;color:#444}
+.file-link{margin-top:12px;display:block;color:#1971c2;font-weight:500}
+</style>
+</head>
+<body>
+<div class="warn-box">
+⚠️ 强制法律声明：本工具仅用于个人编程学习，严禁商用、付费代下、倒卖小说资源；所有小说版权归平台与原作者，使用者独立承担全部侵权、法律责任，项目作者不承担任何连带责任。仅抓取平台公开免费章节。
+</div>
+<div class="main-card">
+    <h1>BookSpider-Pro 全网免费小说下载工具</h1>
+    <div class="sub-desc">GitHub仓库：https://github.com/Null-Sector2025/BookSpider-Pro | 支持番茄小说 / 七猫免费小说</div>
+
+    <div class="form-item">
+        <label>书籍目录链接</label>
+        <input id="bookUrl" placeholder="粘贴番茄/七猫书籍主页链接">
+    </div>
+    <div class="form-item">
+        <label>导出格式</label>
+        <select id="fmtSelect">
+            <option value="txt">TXT 纯文本</option>
+            <option value="epub">EPUB 标准电子书</option>
+        </select>
+    </div>
+
+    <div class="btn-group">
+        <button id="preCheckBtn">预读取书籍信息</button>
+        <button id="downloadBtn">开始后台完整下载</button>
+    </div>
+
+    <div id="tipBox"></div>
+
+    <div class="info-card" id="bookInfoBox">
+        <h3>书籍预览信息</h3>
+        <div class="info-item">书名：<span id="infoName"></span></div>
+        <div class="info-item">作者：<span id="infoAuthor"></span></div>
+        <div class="info-item">章节总数：<span id="infoChapter"></span></div>
+        <div class="info-item">简介：<span id="infoDesc"></span></div>
+        <a class="file-link" id="downloadLink" target="_blank"></a>
+    </div>
+</div>
+
+<script>
+const urlInput = document.getElementById("bookUrl");
+const fmtSel = document.getElementById("fmtSelect");
+const tipBox = document.getElementById("tipBox");
+const infoBox = document.getElementById("bookInfoBox");
+const preBtn = document.getElementById("preCheckBtn");
+const dlBtn = document.getElementById("downloadBtn");
+const infoName = document.getElementById("infoName");
+const infoAuthor = document.getElementById("infoAuthor");
+const infoChapter = document.getElementById("infoChapter");
+const infoDesc = document.getElementById("infoDesc");
+const downLink = document.getElementById("downloadLink");
+
+// 预读取书籍信息
+preBtn.onclick = async () => {
+    const url = urlInput.value.trim();
+    if(!url){
+        tipBox.style.background="#ffe8e8";
+        tipBox.innerText="请输入有效的书籍链接";
+        return;
+    }
+    tipBox.style.background="#e8f4ff";
+    tipBox.innerText="正在解析书籍目录...";
+    try{
+        const res = await fetch("/api/get_book_info",{
+            method:"POST",
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({url})
+        });
+        const data = await res.json();
+        if(data.code!==200){
+            tipBox.style.background="#ffe8e8";
+            tipBox.innerText=data.msg;
+            infoBox.style.display="none";
+            return;
+        }
+        tipBox.style.background="#e8ffe8";
+        tipBox.innerText="书籍信息读取完成";
+        infoBox.style.display="block";
+        infoName.innerText=data.name;
+        infoAuthor.innerText=data.author;
+        infoChapter.innerText=data.chapter_count+" 章";
+        infoDesc.innerText=data.desc;
+        downLink.style.display="none";
+    }catch(err){
+        tipBox.style.background="#ffe8e8";
+        tipBox.innerText="网络请求失败："+err.message;
+    }
+}
+
+// 启动下载任务
+dlBtn.onclick = async () => {
+    const url = urlInput.value.trim();
+    const fmt = fmtSel.value;
+    if(!url){
+        tipBox.style.background="#ffe8e8";
+        tipBox.innerText="请输入有效的书籍链接";
+        return;
+    }
+    tipBox.style.background="#fff7cc";
+    tipBox.innerText="后台下载任务启动中，请耐心等待...";
+    try{
+        const res = await fetch("/api/start_download",{
+            method:"POST",
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({url,fmt})
+        });
+        const data = await res.json();
+        if(data.code!==200){
+            tipBox.style.background="#ffe8e8";
+            tipBox.innerText=data.msg;
+            return;
+        }
+        tipBox.style.background="#e8ffe8";
+        tipBox.innerText="任务已后台运行，完成后点击下方链接下载文件";
+        infoBox.style.display="block";
+        downLink.style.display="block";
+        downLink.href=`/file/${data.filename}`;
+        downLink.innerText=`下载成品文件：${data.filename}`;
+    }catch(err){
+        tipBox.style.background="#ffe8e8";
+        tipBox.innerText="任务提交失败："+err.message;
+    }
+}
+</script>
+</body>
+</html>
